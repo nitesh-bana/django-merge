@@ -8,6 +8,9 @@ from .forms import SignupForm
 from django.contrib import messages
 from .models import *
 from django.contrib.auth import authenticate, login ,logout
+from django.views.decorators.csrf import csrf_exempt
+from django.core.exceptions import ObjectDoesNotExist
+from django.contrib.auth.decorators import login_required
 
 
 
@@ -45,7 +48,7 @@ def post_edit(request, pk):
     else:
         form = PostForm(instance=post)
     return render(request, 'blog/post_edit.html', {'form': form})
-
+@csrf_exempt
 def signup_view(request):
     if request.method == 'POST':
         first_name = request.POST.get('first_name')
@@ -57,7 +60,7 @@ def signup_view(request):
         password = request.POST.get('password')
         
         # Check if a user with the provided username already exists
-        user = User.objects.filter(username=username)
+        user = User.objects.filter(email=email)
         
         if user.exists():
             # Display an information message if the username is taken
@@ -68,7 +71,7 @@ def signup_view(request):
         user = User.objects.create_user(
             first_name=first_name,
             last_name=last_name,
-            username=username,
+            username=email,
             email=email
         )
         
@@ -118,6 +121,52 @@ def logout_view(request):
     return redirect('post_list')
 
 
+def profile_view(request):
+    user_obj = User.objects.filter(id=request.user.id).last()
+    return render(request, 'blog/profile.html', {"user_obj":user_obj})
+
+
+
+@login_required
+def edit_profile(request):
+    user = request.user  
+
+    if request.method == 'POST':
+        # Get the form data from the request
+        first_name = request.POST.get('first_name')
+        last_name = request.POST.get('last_name')
+        email = request.POST.get('email')
+        # phone_no = request.POST.get('phone_no')
+        # state = request.POST.get('state')
+        # country = request.POST.get('country')
+        # city = request.POST.get('city')
+        # profile_image = request.FILES.get('profile_image')
+
+        try:
+            user.first_name = first_name
+            user.last_name = last_name
+            user.email = email
+            # user.phone_no = phone_no
+            # user.state = state
+            # user.country = country
+            # user.city = city
+            # if profile_image:
+            #     user.profile_image = profile_image
+
+            # Save the updated user instance
+            user.save()
+
+            # Show success message
+            messages.success(request, "Your profile has been updated successfully!")
+            return redirect('profile')  # Redirect to the same page to show the updated info
+
+        except ObjectDoesNotExist:
+            messages.error(request, "User not found.")
+            return redirect('edit_profile')
+
+    # If the method is GET, just render the edit profile form with existing data
+    return render(request, 'blog/edit_profile.html', {'user': user})
+ 
 
 
 

@@ -1,0 +1,69 @@
+{% extends 'blog/base.html' %}
+
+{% block content %}
+<div>
+  <h2 style="display: flex;justify-content:center;">Edit Your Profile</h2>
+
+  <!-- Display any success or error messages -->
+  {% if messages %}
+    <ul>
+      {% for message in messages %}
+        <li>{{ message }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <form method="POST" enctype="multipart/form-data">
+    {% csrf_token %}
+    
+    <div>
+      <label for="first_name">First Name</label>
+      <input type="text" id="first_name" name="first_name" value="{{ user.first_name }}" required>
+    </div>
+    
+    <div>
+      <label for="last_name">Last Name</label>
+      <input type="text" id="last_name" name="last_name" value="{{ user.last_name }}" required>
+    </div>
+    
+    <div>
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" value="{{ user.email }}" required>
+    </div>
+    </form>
+    
+    <!-- <div>
+      <label for="phone_no">Phone Number</label>
+      <input type="text" id="phone_no" name="phone_no" value="{{ user.phone_no }}" required>
+    </div>
+    
+    <div>
+      <label for="state">State</label>
+      <input type="text" id="state" name="state" value="{{ user.state }}">
+    </div>
+
+    <div>
+      <label for="country">Country</label>
+      <input type="text" id="country" name="country" value="{{ user.country }}">
+    </div>
+
+    <div>
+      <label for="city">City</label>
+      <input type="text" id="city" name="city" value="{{ user.city }}">
+    </div> -->
+
+    <div>
+      <label for="profile_image">Profile Image</label>
+      <input type="file" id="profile_image" name="profile_image">
+      {% if user.profile_image %}
+        <img src="{{ user.profile_image.url }}" alt="Profile Image" style="width:100px; height:auto;">
+      {% endif %}
+    </div>
+
+    <button type="submit">Save Changes</button>
+  </form>
+
+  <br>
+
+  <a href="{% url 'profile' %}">Back to Profile</a>
+{% endblock %}
