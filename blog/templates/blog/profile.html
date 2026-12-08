@@ -1,0 +1,21 @@
+{% extends 'blog/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="profile-card">
+    {% if profile.profile_image %}
+        <img src="{{ profile.profile_image.url }}" alt="Profile" class="profile-avatar">
+    {% else %}
+        <div class="profile-avatar-placeholder">No Image</div>
+    {% endif %}
+
+    <p><strong>Email:</strong> {{ request.user.email|default:request.user.username }}</p>
+    <p><strong>Phone Number:</strong> {{ profile.phone_number|default:"" }}</p>
+    <p><strong>State:</strong> {{ profile.state|default:"" }}</p>
+    <p><strong>City:</strong> {{ profile.city|default:"" }}</p>
+
+    <a href="{% url 'edit_profile' %}" class="btn-edit-circle" title="Edit Profile">
+        {% include './icons/pencil-fill.svg' %}
+    </a>
+</div>
+{% endblock %}
