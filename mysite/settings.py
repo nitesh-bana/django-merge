@@ -39,6 +39,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'blog',
     'polls',
+    'rest_framework',
+    'rest_framework.authtoken',
 
 ]
 

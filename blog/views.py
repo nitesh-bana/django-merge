@@ -10,6 +10,17 @@ from django.contrib import messages
 from django.contrib.auth.models import User
 from .forms import PostForm, ProfileForm,CommentForm
 from django.contrib.auth.decorators import login_required
+from rest_framework import generics
+from rest_framework.permissions import AllowAny
+from .serializers import RegisterSerializer
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from .serializers import LoginSerializer,CommentSerializer,PostSerializer,ProfileSerializer
+from rest_framework.authtoken.models import Token
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
+
+
 
 def post_list(request):
     posts = Post.objects.filter(published_date__lte=timezone.now()).order_by('-published_date')
@@ -164,6 +175,100 @@ def tag_posts(request, slug):
         'tag': tag,
         'posts': posts
     })
+class RegisterView(generics.CreateAPIView):
+    queryset = User.objects.all()
+    serializer_class = RegisterSerializer
+    permission_classes = [AllowAny]
+
+
+
+
+class LoginView(APIView):
+  permission_classes = [AllowAny]
+  serializer_class = LoginSerializer
+
+  def post(self, request):
+    serializer = LoginSerializer(data=request.data)
+    if serializer.is_valid():
+      username = serializer.validated_data['username']
+      password = serializer.validated_data['password']
+
+      user = authenticate(username=username, password=password)
+      if user is not None:
+        token, created = Token.objects.get_or_create(user=user)
+        return Response(
+            {
+                'message': 'Login successful',
+                'token': token.key,
+                'username': user.username,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+      return Response(
+          {'error': 'Invalid username or password'},
+          status=status.HTTP_401_UNAUTHORIZED,
+      )
+
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+
+class LogoutView(APIView):
+    # Sirf logged-in user hi logout kar sakta hai
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            # User ke current token ko database se delete karein
+            request.user.auth_token.delete()
+            return Response(
+                {"message": "Successfully logged out."}, 
+                status=status.HTTP_200_OK
+            )
+        except Exception as e:
+            return Response(
+                {"error": "Something went wrong."}, 
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+
+class PostCreateView(generics.CreateAPIView):
+    queryset = Post.objects.all()
+    serializer_class = PostSerializer
+    permission_classes = [IsAuthenticated]
+
+    def perform_create(self, serializer):
+        serializer.save(author=self.request.user)
+
+class PostEditView(generics.UpdateAPIView):
+    serializer_class = PostSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Post.objects.filter(author=self.request.user)
+
+
+class CommentCreateView(generics.CreateAPIView):
+    queryset = Comment.objects.all()
+    serializer_class = CommentSerializer
+    permission_classes = [IsAuthenticated]
+
+    def perform_create(self, serializer):
+        post = get_object_or_404(Post, pk=self.kwargs['post_id'])
+        serializer.save(post=post)
+
+
+class ProfileDetailUpdateView(generics.RetrieveUpdateAPIView):
+    serializer_class = ProfileSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_object(self):
+        # Automatically get or create the profile for the logged-in user
+        profile, created = Profile.objects.get_or_create(user=self.request.user)
+        return profile        
+
+
 
 
 
